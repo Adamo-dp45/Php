@@ -1,0 +1,103 @@
+# version: '3.8' -- La version de syntaxe de docker compose qu'on veut utiliser.. devenu obsolète
+services: # Pour définir les services qui seront utilisés dans notre application
+  # -- Php -- #
+  # php:
+      # image: php:8.3.30-apache-trixie -- L'image à utilisé ou supprimé la ligne 'image' si on utilise le 'Dockerfile', 'php:8.3.30-apache-trixie' est une image de php avec apache, 'php-fpm' pour 'nginx'
+      # build: -- !! indiquer le chemin du 'Dockerfile'
+        # context: . -- Le contexte de construction, '.' le dossier courant
+        # dockerfile: Dockerfile -- Le fichier 'DockerFile' à utiliser pour construire l'image
+      # ports: -- !! publier le port sur la machine hôte
+          # - 8000:80
+      # volumes: -- !! ou on veut mettre les informations dans le conteneur tout en ayant l'équivalent sur notre machine
+          # - ./public/docker:/var/www/html -- On fais une sorte de route, './html:/usr/share/nginx/html' pour 'nginx'
+          # - ./public/docker/php.ini:/usr/local/etc/php/php.ini -- On.. redefinir la configuration de php
+          # - ./public/docker/sites:/etc/apache2/sites-enabled -- Pour les sites
+      # container_name: php8.3 -- !! nommer le conteneur
+      # restart: always -- Permet de démarrer de manière automatique
+      # links: -- !! faire communiquer 2 machines séparés au par avant
+          # db:db
+          # maildev:maildev -- Pour le host 'maildev', vu qu'on veut l'envoyer depuis php
+
+      # expose: -- !! le rendre accessible entre conteneurs du même réseau, mais pas à l'extérieur
+         # - "3000"
+      # networks: -- !! isoler des services dans un réseau personnalisés
+          # dev
+
+  # db: -- On crée et utilise une image 'sql'
+    # image: mysql:8.0 -- L'image de 'mysql', par défaut il installe la dernière version
+    # container_name: mysql8
+    # command: --default-authentication-plugin=mysql_native_password -- Une commande complémentaire quand il va démarrer
+    # environment: -- !! variables d'environnement
+      # MYSQL_ROOT_PASSWORD: root -- Ou '- name=value' et on.. utiliser les variables du '.env'
+      # MYSQL_DATABASE: app
+      # MYSQL_USER: test
+      # MYSQL_PASSWORD: test
+    # ports:
+      # - 3307:3306
+    # volumes:
+      # - db-data:/var/lib/..
+
+  # phpma: -- Va nous permettre d'administrer la base de données
+      # image: phpmyadmin:5.2.3
+      # container_name: phpmyadmin
+      # environment:
+          # PMA_ARBITRARY: 1
+          # PMA_HOST: db -- Va correspondre au 'db' en haut
+          # PMA_USER: test -- Le 'MYSQL_USER'..
+          # PMA_PASSWORD: test
+          # UPLOAD_LIMIT: 20M
+      # ports:
+          # - 8899:80
+
+# volumes: -- 'volumes' nommés partagés 'o'
+  # db-data: 
+# networks: -- !!
+  # dev:
+
+  # -- Symfony -- #
+  db:
+    image: mysql:8.0
+    container_name: db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: app
+      MYSQL_USER: test
+      MYSQL_PASSWORD: test
+    ports:
+      - 3307:3306
+    volumes:
+      - ./mysql:/var/lib/mysql # Va persisté les données de la base même si le conteneur est recréé
+
+  php:
+    container_name: php
+    build:
+      context: .
+      dockerfile: ./php/Dockerfile
+    ports:
+      - 8000:80
+    volumes:
+      - ./apache/default.conf:/etc/apache2/sites-enabled/000-default.conf # On déplace le configuration dans le conteneur
+      - ./app:/var/www # './app' correspond à..
+      # - ./public/docker/php.ini:/usr/local/etc/php/php.ini
+    depends_on: # On dépend de 'db' pour démarrer 'php'
+      - db
+
+  phpma:
+    image: phpmyadmin:5.2.3
+    container_name: phpmyadmin
+    environment:
+      PMA_ARBITRARY: 1
+      PMA_HOST: db 
+      PMA_USER: test
+      PMA_PASSWORD: test
+      UPLOAD_LIMIT: 20M
+    ports:
+      - 8899:80
+
+  # node: -- On.. ajouter 'node' pour les assets
+    # image: node:20
+    # container_name: symfony_node
+    # working_dir: /var/www
+    # volumes:
+      # - .:/var/www
+    # command: sh -c "npm install && npm run dev --watch"

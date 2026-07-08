@@ -1,0 +1,7 @@
+app/vendor
+app/var
+app/.env
+app/.env.local
+php/.git
+.git
+.dockerignore

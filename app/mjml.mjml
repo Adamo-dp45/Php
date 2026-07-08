@@ -1,0 +1,74 @@
+<mjml>
+    <mj-head>
+        <mj-title>Email</mj-title>
+        <mj-attributes>
+            <mj-all font-family="Arial" align="center"></mj-all> <!-- Permet d'ajouter des attributs à tous les éléments -->
+            <mj-class name="header" color="#FFF" text-transform="uppercase"></mj-class> <!-- Pour utiliser des class, puis 'mj-class="header"' dans un composant -->
+            <mj-button color="#FFF" background-color="#00c49b" font-weight="500" font-size="12px" 
+            text-transform="uppercase" border-radius="37" height="37px" inner-padding="15px">
+            </mj-button> <!--
+                - Pour donner des attributs par défaut aux boutons
+                    - 'inner-padding' pour du padding à l'intérieur du bouton
+            -->
+        </mj-attributes>
+    </mj-head>
+    <mj-body>
+        <mj-section background-color="#9f94ff" full-width="full-width">
+            <mj-column>
+                <mj-image width="50px" src="public/images/favicon.svg"></mj-image>
+                <mj-text mj-class="header" font-size="19px" font-weight="300">Text</mj-text>  
+                <mj-button font-size="14px" height="54px" href="#" font-weight="bold">Envoyer</mj-button>
+            </mj-column>
+        </mj-section>
+
+        <mj-section background-color="#f3f3f3" background-url="" background-size="cover" full-width> <!--
+            - Va contenir un ensemble d'attribut pour le personnaliser
+                - 'full-width' pour prendre la totalité de la largeur en revange les colonnes reste à '600px' container
+        -->
+            <mj-column>
+                <mj-text>
+                    Hello
+                </mj-text>
+                <mj-divider border-width="1px" border-style="solid" border-color="#E9E9E9" /> <!-- Le 'hr' -->
+                <mj-raw>
+                    Permet de mettre du html à l'intérieur ou tableau..
+                </mj-raw>
+            </mj-column>
+            <mj-column>
+                <mj-image width="100px" height="100px" src="" align="center" border="none" width="80px" padding-left="0px" padding-right="0px" padding-bottom="0px" padding-top="0"></mj-image> <!-- Pour insérer une image 'px' pa.., on.. la balise 'img' -->
+            </mj-column>
+        </mj-section>
+        <mj-section>
+            <mj-column width="500px">
+                <mj-text padding="20px" font-weight="bold" align="justify" font-size="24px" color="#000" font-family="helvetica" line-height="45px">
+                    Holle
+                    <a href="#">Lien</a> <!-- On peut mettre de l'html -->
+                </mj-text>
+                <mj-button href="#" align="left" background-color="#8ccaca" border-radius="40px" font-family="helvetica" font-size="12px">READ MORE</mj-button>
+            </mj-column>
+            <mj-column>
+                <mj-navbar base-url="https://mjml.io" hamburger="hamburger" ico-color="#ffffff">
+                    <mj-navbar-link href="/gettings-started-onboard" color="#ffffff">Getting started</mj-navbar-link>
+                    <mj-navbar-link href="/try-it-live" color="#ffffff">Try it live</mj-navbar-link>
+                    <mj-navbar-link href="/templates" color="#ffffff">Templates</mj-navbar-link>
+                    <mj-navbar-link href="/components" color="#ffffff">Components</mj-navbar-link>
+                </mj-navbar>
+            </mj-column>
+            <mj-column vertical-align="top" width="100%">
+                <mj-social font-size="15px" icon-size="30px" mode="horizontal" padding="0" align="center"> <!-- Pour utiliser des boutons socials -->
+                    <mj-social-element name="facebook" href="https://mjml.io/" background-color="#A1A0A0">
+                    </mj-social-element>
+                    <mj-social-element name="google" href="https://mjml.io/" background-color="#A1A0A0">
+                    </mj-social-element>
+                </mj-social>
+            </mj-column>
+        </mj-section>
+    </mj-body>
+</mjml> <!--
+    - 'mj-group' pour des colonnes qui ne s'empilent pas sur mobile
+    - 'mj-carousel' !! un carousel
+    - 'mj-table' !! créer une table
+    - 'mj-navbar'!! une navigation
+    - 'mj-invoice' !! afficher une facture
+    - 'mj-location' !! une localisation
+-->

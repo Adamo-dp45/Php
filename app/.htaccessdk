@@ -1,0 +1,28 @@
+<!--
+    <Files .env>
+        Order allow,deny
+        Deny from all
+    </Files>
+-->
+
+<!--
+    - Pour empêcher l'accès public au fichier '.env'
+        - ngnix
+        location ~ /\.env {
+            deny all;
+        }
+-->
+
+<!-- Sécurity -->
+<!--
+    <FilesMatch "\.php.*$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+-->
+<!--
+    - ngnix
+        location ~* \.php {
+            deny all;
+        }
+-->
