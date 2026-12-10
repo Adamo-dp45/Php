@@ -55,44 +55,44 @@ services: # Pour définir les services qui seront utilisés dans notre applicati
   # dev:
 
   # -- Symfony -- #
-  db:
-    image: mysql:8.0
-    container_name: db
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: app
-      MYSQL_USER: test
-      MYSQL_PASSWORD: test
-    ports:
-      - 3307:3306
-    volumes:
-      - ./mysql:/var/lib/mysql # Va persisté les données de la base même si le conteneur est recréé
+  # db:
+  #  image: mysql:8.0
+  #  container_name: db
+  #  environment:
+  #    MYSQL_ROOT_PASSWORD: root
+  #    MYSQL_DATABASE: app
+  #    MYSQL_USER: test
+  #    MYSQL_PASSWORD: test
+  #  ports:
+  #    - 3307:3306
+  #  volumes:
+  #    - ./mysql:/var/lib/mysql # Va persisté les données de la base même si le conteneur est recréé
 
-  php:
-    container_name: php
-    build:
-      context: .
-      dockerfile: ./php/Dockerfile
-    ports:
-      - 8000:80
-    volumes:
-      - ./apache/default.conf:/etc/apache2/sites-enabled/000-default.conf # On déplace le configuration dans le conteneur
-      - ./app:/var/www # './app' correspond à..
+  # php:
+  #  container_name: php
+  #  build:
+  #    context: .
+  #    dockerfile: ./php/Dockerfile
+  #  ports:
+  #    - 8000:80
+  #  volumes:
+  #    - ./apache/default.conf:/etc/apache2/sites-enabled/000-default.conf # On déplace le configuration dans le conteneur
+  #    - ./app:/var/www # './app' correspond à..
       # - ./public/docker/php.ini:/usr/local/etc/php/php.ini
-    depends_on: # On dépend de 'db' pour démarrer 'php'
-      - db
+  #  depends_on: # On dépend de 'db' pour démarrer 'php'
+  #    - db
 
-  phpma:
-    image: phpmyadmin:5.2.3
-    container_name: phpmyadmin
-    environment:
-      PMA_ARBITRARY: 1
-      PMA_HOST: db 
-      PMA_USER: test
-      PMA_PASSWORD: test
-      UPLOAD_LIMIT: 20M
-    ports:
-      - 8899:80
+  # phpma:
+  #  image: phpmyadmin:5.2.3
+  #  container_name: phpmyadmin
+  #  environment:
+  #    PMA_ARBITRARY: 1
+  #    PMA_HOST: db 
+  #    PMA_USER: test
+  #    PMA_PASSWORD: test
+  #    UPLOAD_LIMIT: 20M
+  #  ports:
+  #    - 8899:80
 
   # node: -- On.. ajouter 'node' pour les assets
     # image: node:20
@@ -101,3 +101,21 @@ services: # Pour définir les services qui seront utilisés dans notre applicati
     # volumes:
       # - .:/var/www
     # command: sh -c "npm install && npm run dev --watch"
+
+  # -- S3 MiniO -- #
+  minio:
+    image: pgsty/silo:latest # Vu que 'minio/minio:latest' n'est plus sur le hub
+    # container_name: minio
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: password # Le mot doit contenir au moins '8' caractères pour 'minio'
+    ports:
+      - '9000:9000' # L'api 'S3' va démarrer sur le port '9000' de base
+      - '8900:8900' # L'interface ou la console web qui va nous permettre d'intéragir avec l'objet storage ou l'api, on peut la démarrer sur n'importe quel port
+    volumes:
+      - 'minio:/bitnami/minio/data' # On.. crée un volume spécifique 'minio', puis on l'a fait pointer dans la machine via '/data/minio' pour que 'minio' puisse stocker les données
+    command: 'minio server /bitnami/minio/data --console-address ":8900"' # La commande à exécuter pour démarrer le serveur 'minio' et on lui indique le chemin vers le système de stockage, '--console-address' l'adresse de la console web pour interagir avec le serveur 'minio', le 'minio ..' dans la commande est facultatif 
+
+volumes:
+  minio:
+    driver: local 

@@ -13,6 +13,22 @@
 
 
 
+**Update 8.6**
+- Pouvoir créer des fonctions partiellement appliquées
+    - // $slug = fn($s) => str_replace(' ', '-', $s)
+    - $slug = str_replace(' ', '-', ?)
+    - $slug('Hello World') // Hello-World
+- Une nouvelle api de polling dans le namespace Io/Poll, utile pour les dev de bibliotèque résoué de système async, `stream_select()` avant, `Io\Pull\Context` propose une abstraction capable d'utiliser différents backend selon le OS 
+- Utiliser des valeurs par défaut sur les propriétés readonly : on peut pouvoir définir un nom fixe sans permettre la modification dans un héritage
+- fonction `clamp()` permet de limiter une valeur entre une borne minimale et maximale
+- La class Time\Duration permet de représenter une durée avec une api dédié plutôt que de manipuler systema.. des entiers ou des flottants
+- L'énumération native `enum SortDirection {case Ascending; case Descending}` l'idée est d'uniformisé la représentation du sens de tri dans les différents api
+- La Reflection api, ajout des méthodes $property = new Reflec..Property ->isReadable(scope: null); ->isWritable(scope: null) pour définir si une propriétés est accessible en lecture ou en écriture en tenant compte du scope fourni
+- Documenter chaque paramètre(assicier directement des commnetaires de documentations au param d'une fonction), et on pourra le récupérer avec ReflectionParameter ->getDocComment()
+- Php 8.6 modifie les valeurs par défaut de la configuration des sessions
+    - use_strict_mode à 1
+    - cookie session ne peut plus être lu en js cookie_httponly, etc...
+    - cookie_samesite lax
 
 
 
@@ -34,8 +50,234 @@
 
 - **S3 - MiniO**
     > On.. tester une api `S3` en local via `MiniO` qui permet de mettre en place un serveur d'object storage qui va être compatible avec `S3` on.. l'utiliser en local pour simuler
-    - Vu que quand on travaille avec un framework le système de stockage des fichiers à des niveaux d'abstraction ce qui permet en local de tester avec un système de fichier classique ensuite une fois en ligne on teste avec `S3`
-    - Pour faire tourner `MiniO` en local on peut installer l'exe ou utiliser docker
+    - Vu que quand on travaille avec un framework le système de stockage des fichiers à des niveaux d'abstraction ce qui permet en local de tester avec un système de fichier classique ensuite une fois en ligne on teste avec `S3`, cepandant dans certains on veut tester des fonctionnalités spécifiques et ne pas avoir forcement le même système de stockage de fichier en local et à distance ça peut poser certains problème 
+    - Pour faire tourner `MiniO` en local on peut installer le `.exe` ou `docker` via `docker-compose.yml`
+    docker compose up, puis on se rend sur `http://127.0.0.1:8900` on aura l'interface pour se connecter et on aura l'interface d'administration qui nous permet de gérer notre système d'objet storage
+        > `buckets` des espaces de stockages
+    - On crée un `bucket`, par défaut il est privé(donc les fichiers ne sont pas publiquement accessibles) mais on peut changer la visibilité via `Access Policy` en `Public`, pour tester on lui upload un fichier puis si on clique sur le fichier puis partager `Share` on aura un lien (on peut même avoir un lien temporaire)
+    - Remarque pour ceux qui sont habitué à S3 est que minio utilie le nom du bucket dans l'url là ou dans le cas de Amazon et Aws on utilise un sous domaine donc il faudra faire attention à ça lorsqu'on va intéragir avec l'api (mais avec sylio il fait les 2)
+        - En ex, on vas remplacer notre système de stockage local par ce minio au niveau de mon script
+            - Dans le code php classique `image`, dépendance AWS (le S3 fait partie de cette libraire, le sdk d'amazon) :
+                - `endpoint` le point d'entrée de notre object storage (api)
+                - `credentials`, on se rend sur l'interface d'admin pour créer des identifiants (clé api) pour intéragir avec notre object storage via `A`
+                - `use_path_style_endpoint` à `true` si on ne vas pas utilisé le système de sous domaine dans l'url mais le bucket sera la fin de l'url
+                -- dans le adapter on met le nom du bucket qu'on vas utilisé
+            - Dans `laravel`, dans `config/filesystemes.php` - `s3` on pourra modifier les variables d'environnement
+    - Si on met le `bucket` en `Private` on aura plus accès à l'extérieur, par contre on pourra utiilisé le système de génération de lien temporaire, ex: 10s après l'affichage `image-2`
+    - Si toute notre configuration fonctionne sur docker(ex: notre php fonctionne sur docker), dans la partie configuration il faudra `endpoint => 'http://minio:9000` nom du service car si on utilise le système de lien temporaire il va utilisé le `endpoint` comme nom d'hôte et du coup les liens signés ne vont pas fonctionné et quand on vas se rendre sur notre navigateur en tapant minio:9000 ça ne vas pas fonctionné car c'est une url qui fonctionne à l'intérieur du conteneur, dans ce cas on a 2 solutions (soit on donne l'accès à notre conteneur au réseau externe ou réseau de l'hôte et du coup ça nous permet de garder localhost:9000 ou soit il faudra changer le système de signature pour pouvoir remplacer par notre propre système qui pourra générer des signatures avec le bon nom d'hôte)
+    Minio est véritable produits qu'on peut utiliser pour héberger un serveur S3 professionnel
+    On peut aussi utiliser minio en ligne pour avoir un système d'object storage maison qu'on peut héberger nous même
+
+ 
+
+
+Pourquoi j'ai l'erreur suivant lorsque j'exécute une commande Docker sur ma machine :
+
+```
+PS C:\Users\adamo\Documents\Web\Php> docker compose up           
+[+] up 14/14
+ ✔ Image mysql:8.0 Pulled                                                                                                  30.0s
+[+] Building 60.1s (10/14)                                                                                                      
+ => [internal] load local bake definitions                                                                                 0.0s
+ => => reading from stdin 512B                                                                                             0.0s
+ => [internal] load build definition from Dockerfile                                                                       0.6s
+ => => transferring dockerfile: 1.11kB                                                                                     0.0s
+ => [internal] load metadata for docker.io/library/php:8.3.30-apache-trixie                                                3.9s
+ => [internal] load metadata for docker.io/library/composer:latest                                                         2.1s
+ => [auth] library/composer:pull token for registry-1.docker.io                                                            0.0s
+ => [auth] library/php:pull token for registry-1.docker.io                                                                 0.0s
+ => [internal] load .dockerignore                                                                                          0.2s
+ => => transferring context: 110B                                                                                          0.0s
+ => [stage-0 1/6] FROM docker.io/library/php:8.3.30-apache-trixie@sha256:e1c7243a9fa8ab2996e1972800baa5d4874a5a1e67a9df3  18.2s
+ => => resolve docker.io/library/php:8.3.30-apache-trixie@sha256:e1c7243a9fa8ab2996e1972800baa5d4874a5a1e67a9df34f2aa5748  0.1s
+ => => sha256:d0d4ea2c39f41e96763dc561f014e878f9c3b7e1a13b897e77a7b1119988ee6c 889B / 889B                                 0.5s
+ => => sha256:2a0b801d7f1e3d7b1d2dd45bf832c664bc23d3d66ff9d8d109f3b224ce9f78fd 243B / 243B                                 0.9s
+ => => sha256:79b094a6a742b7fdc596f15854cb257b1311d40d230db3e29b41222b2dd333ba 248B / 248B                                 0.7s
+ => => sha256:bd5f94b940435188be209dde1f683295851ae5ce9ea4f5b5dd9ceb511e0ca894 2.46kB / 2.46kB                             1.0s
+ => => sha256:c9acb28d1f7020d8f94b61c24b781a837959cdc7fa878d4f15ef746df237f1c0 11.71MB / 11.71MB                           1.6s
+ => => sha256:9f7cb9638f2e12c44aaf249c640506296dd0a6ca6b2e49bd2b9139e7f963a06d 486B / 486B                                 0.7s
+ => => sha256:27b0fec9d44b5a409c6da0cb2c4ba39287b5b7c04542cebfa7f37b53dcebaa31 12.77MB / 12.77MB                           1.7s
+ => => sha256:c32b51c9e3e908184961502dfbb02452fe42913ce5ab2837897bfac0927604e4 483B / 483B                                 0.4s
+ => => sha256:cac4a54c06dfc039dccbf6901b77f09f00b5e05ae1e35f71dfb583b194f34156 430B / 430B                                 0.9s
+ => => sha256:899cbc2fdb85666778ad13381bbb12b2ade6a9c537fa794cb22d40a887722d0b 4.23MB / 4.23MB                             1.6s
+ => => sha256:a5f587e05427862542219f5f49fab984a5a449fb100c7eff120cc3f372f72ac2 225B / 225B                                 0.6s
+ => => sha256:f7417fc69aeb1abfb52a71b35ffe493f50ca3ff41e13bd8ce993e487500336ff 117.84MB / 117.84MB                         9.0s
+ => => sha256:a923b3cdaa21f3c6e30c9662c5be29400c6b6f28e913ffb7c714816ce30bc886 226B / 226B                                 0.7s
+ => => sha256:3531af2bc2a9c8883754652783cf96207d53189db279c9637b7157d034de7ecd 29.78MB / 29.78MB                           2.8s
+ => => extracting sha256:3531af2bc2a9c8883754652783cf96207d53189db279c9637b7157d034de7ecd                                  1.2s
+ => => extracting sha256:a923b3cdaa21f3c6e30c9662c5be29400c6b6f28e913ffb7c714816ce30bc886                                  0.1s
+ => => extracting sha256:f7417fc69aeb1abfb52a71b35ffe493f50ca3ff41e13bd8ce993e487500336ff                                  3.0s
+ => => extracting sha256:a5f587e05427862542219f5f49fab984a5a449fb100c7eff120cc3f372f72ac2                                  0.1s
+ => => extracting sha256:899cbc2fdb85666778ad13381bbb12b2ade6a9c537fa794cb22d40a887722d0b                                  0.4s
+ => => extracting sha256:cac4a54c06dfc039dccbf6901b77f09f00b5e05ae1e35f71dfb583b194f34156                                  0.1s
+ => => extracting sha256:c32b51c9e3e908184961502dfbb02452fe42913ce5ab2837897bfac0927604e4                                  0.1s
+ => => extracting sha256:27b0fec9d44b5a409c6da0cb2c4ba39287b5b7c04542cebfa7f37b53dcebaa31                                  0.2s
+ => => extracting sha256:9f7cb9638f2e12c44aaf249c640506296dd0a6ca6b2e49bd2b9139e7f963a06d                                  0.1s
+ => => extracting sha256:c9acb28d1f7020d8f94b61c24b781a837959cdc7fa878d4f15ef746df237f1c0                                  0.4s
+ => => extracting sha256:bd5f94b940435188be209dde1f683295851ae5ce9ea4f5b5dd9ceb511e0ca894                                  0.1s
+ => => extracting sha256:79b094a6a742b7fdc596f15854cb257b1311d40d230db3e29b41222b2dd333ba                                  0.1s
+ => => extracting sha256:2a0b801d7f1e3d7b1d2dd45bf832c664bc23d3d66ff9d8d109f3b224ce9f78fd                                  0.1s
+ => => extracting sha256:d0d4ea2c39f41e96763dc561f014e878f9c3b7e1a13b897e77a7b1119988ee6c                                  0.1s
+ => => extracting sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1                                  0.1s
+ => CACHED FROM docker.io/library/composer:latest@sha256:5190d9b445add2fa26090108273cb1ef1e1af98175201c737b85b3c4f90fbf7c  0.2s
+ => => resolve docker.io/library/composer:latest@sha256:5190d9b445add2fa26090108273cb1ef1e1af98175201c737b85b3c4f90fbf7c   0.1s
+ => ERROR [stage-0 2/6] RUN apt-get update     && apt-get install -y curl zlib1g-dev g++ git libicu-dev zip libzip-dev    34.6s
+------
+ > [stage-0 2/6] RUN apt-get update     && apt-get install -y curl zlib1g-dev g++ git libicu-dev zip libzip-dev     && pecl install apcu     && docker-php-ext-install pdo pdo_mysql intl opcache     && docker-php-ext-enable apcu     && docker-php-ext-configure zip     && docker-php-ext-install zip:
+21.88 Ign:1 http://deb.debian.org/debian trixie InRelease
+22.06 Ign:2 http://deb.debian.org/debian trixie-updates InRelease
+22.06 Ign:3 http://deb.debian.org/debian-security trixie-security InRelease
+23.09 Ign:3 http://deb.debian.org/debian-security trixie-security InRelease
+23.09 Ign:2 http://deb.debian.org/debian trixie-updates InRelease
+23.10 Ign:1 http://deb.debian.org/debian trixie InRelease
+25.10 Ign:1 http://deb.debian.org/debian trixie InRelease
+25.10 Ign:2 http://deb.debian.org/debian trixie-updates InRelease
+25.11 Ign:3 http://deb.debian.org/debian-security trixie-security InRelease
+29.12 Err:3 http://deb.debian.org/debian-security trixie-security InRelease
+29.12   Unable to connect to deb.debian.org:80:
+29.12 Err:2 http://deb.debian.org/debian trixie-updates InRelease
+29.12   Unable to connect to deb.debian.org:80:
+29.13 Err:1 http://deb.debian.org/debian trixie InRelease
+29.13   Could not connect to deb.debian.org:80 (199.232.82.132). - connect (111: Connection refused) Could not connect to deb.debian.org:80 (199.232.82.132). - connect (111: Connection refused)
+29.13   Unable to connect to deb.debian.org:80:
+29.13 Reading package lists...
+29.15 W: Failed to fetch http://deb.debian.org/debian/dists/trixie/InRelease  Unable to connect to deb.debian.org:80:
+29.15 W: Failed to fetch http://deb.debian.org/debian/dists/trixie-updates/InRelease  Unable to connect to deb.debian.org:80:
+29.15 W: Failed to fetch http://deb.debian.org/debian-security/dists/trixie-security/InRelease  Unable to connect to deb.debian.org:80:
+29.15 W: Some index files failed to download. They have been ignored, or old ones used instead.
+29.16 Reading package lists...
+29.17 Building dependency tree...
+29.17 Reading state information...
+29.17 Package git is not available, but is referred to by another package.
+29.17 This may mean that the package is missing, has been obsoleted, or
+29.17 is only available from another source
+29.17 
+29.17 E: Unable to locate package zlib1g-dev
+29.17 E: Package 'git' has no installation candidate
+29.17 E: Unable to locate package libicu-dev
+29.17 E: Unable to locate package zip
+29.17 E: Unable to locate package libzip-dev
+------
+Dockerfile:3
+
+--------------------
+
+   2 |     
+
+   3 | >>> RUN apt-get update \
+
+   4 | >>>     && apt-get install -y curl zlib1g-dev g++ git libicu-dev zip libzip-dev \
+
+   5 | >>>     && pecl install apcu \
+
+   6 | >>>     && docker-php-ext-install pdo pdo_mysql intl opcache \
+
+   7 | >>>     && docker-php-ext-enable apcu \
+
+   8 | >>>     && docker-php-ext-configure zip \
+
+   9 | >>>     && docker-php-ext-install zip
+
+  10 |     
+
+--------------------
+
+failed to solve: process "/bin/sh -c apt-get update     && apt-get install -y curl zlib1g-dev g++ git libicu-dev zip libzip-dev    && pecl install apcu     && docker-php-ext-install pdo pdo_mysql intl opcache     && docker-php-ext-enable apcu     && docker-php-ext-configure zip     && docker-php-ext-install zip" did not complete successfully: exit code: 100
+
+
+
+View build details: docker-desktop://dashboard/build/default/default/sou460nvq1k0ewxjyeghepl55
+
+
+What's next:
+    Debug this Compose error with Gordon → docker ai "help me fix this compose error"
+```
+
+
+
+
+
+
+
+Ton `Dockerfile` n'est pas en cause : **le conteneur de build n'arrive pas à sortir sur Internet en HTTP (port 80)**.
+
+## Ce que dit l'erreur
+
+```
+Could not connect to deb.debian.org:80 (199.232.82.132). - connect (111: Connection refused)
+```
+
+Deux choses importantes :
+
+- La **résolution DNS a marché** (il a bien obtenu l'IP `199.232.82.132`, le CDN Fastly de Debian). Donc ce n'est pas un problème de DNS.
+- La connexion TCP sur le port 80 est **activement refusée** (`111: Connection refused`), pas en timeout. Quelque chose entre ta machine et Internet coupe le trafic HTTP sortant du conteneur.
+
+Résultat en cascade : `apt-get update` échoue mais **retourne quand même 0** (il affiche juste des `W: Failed to fetch`), donc le `&&` continue, et `apt-get install` ne trouve aucun paquet dans un index vide → `E: Unable to locate package zlib1g-dev` → **exit code 100** (le code d'erreur standard d'apt).
+
+## Causes probables, par fréquence sur Windows
+
+1. **Antivirus / suite de sécurité** (ESET, Kaspersky, Avast, Bitdefender…) avec un module « protection web » qui intercepte le port 80 et refuse le trafic venant de WSL2.
+2. **VPN d'entreprise ou proxy** actif : Docker Desktop ne récupère pas automatiquement la config proxy pour les builds.
+3. **Pile réseau WSL2 cassée** après une mise en veille / mise à jour Windows — classique, et réparé par un redémarrage.
+4. **Pare-feu Windows ou règle réseau** bloquant le sortant HTTP depuis le vEthernet WSL.
+
+## Diagnostic rapide
+
+D'abord, confirme que ça n'a rien à voir avec ton projet :
+
+```bash
+docker run --rm debian:trixie apt-get update
+```
+
+Si ça échoue pareil, c'est bien le réseau Docker. Compare alors HTTP et HTTPS :
+
+```bash
+docker run --rm debian:trixie sh -c "apt-get install -y curl >/dev/null 2>&1; curl -sS -I http://deb.debian.org/ ; curl -sS -I https://deb.debian.org/"
+```
+
+(Si curl n'est pas installable faute d'index, teste juste depuis PowerShell : `curl.exe -I http://deb.debian.org/`.)
+
+Si HTTPS passe et HTTP non → c'est le point 1 ou 2, et la solution 3 ci-dessous te débloque immédiatement.
+
+## Solutions
+
+**1. Redémarrer la pile WSL + Docker** (à tenter en premier, ça résout la majorité des cas) :
+
+```bash
+wsl --shutdown
+```
+
+Puis relance Docker Desktop et rebuild.
+
+**2. Si tu es derrière un proxy d'entreprise** : Docker Desktop → *Settings* → *Resources* → *Proxies* → renseigne le proxy HTTP/HTTPS, puis *Apply & restart*.
+
+**3. Contourner en passant les dépôts Debian en HTTPS.** Sur Debian trixie les sources sont au format deb822, dans `/etc/apt/sources.list.d/debian.sources`. Ajoute cette ligne dans ton `Dockerfile`, juste avant le `RUN apt-get update` :
+
+```dockerfile
+RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources
+```
+
+**4. Désactiver temporairement le filtrage web de ton antivirus** le temps du build, pour confirmer que c'est lui.
+
+## Au passage, ton `RUN` mérite un durcissement
+
+Pour que l'échec se produise à la bonne étape plutôt que de dégénérer en « paquet introuvable », et pour alléger l'image :
+
+```dockerfile
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        curl zlib1g-dev g++ git libicu-dev zip libzip-dev; \
+    pecl install apcu; \
+    docker-php-ext-install pdo pdo_mysql intl opcache zip; \
+    docker-php-ext-enable apcu; \
+    rm -rf /var/lib/apt/lists/*
+```
+
+Note aussi que `docker-php-ext-configure zip` suivi de `docker-php-ext-install zip` est redondant sur PHP 8.3 : `docker-php-ext-install zip` suffit.
+
+
+
 
 
 
